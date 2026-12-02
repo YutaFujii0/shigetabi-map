@@ -193,11 +193,15 @@ const jsonLd = [
     </ol>
   </section>
   <section class="sec plain">
-    <div class="sec-h"><h2>しげ旅でまだ行っていない国</h2><span class="sub">日本が承認している国（日本を除く195か国）のうち、まだ動画が無い国（{unvisitedCountries.length}か国・五十音順）</span></div>
-    <ul class="countries unvisited">
-      {unvisitedCountries.map((c) => <li><span><Flag iso={c.iso} />{c.name}</span></li>)}
-    </ul>
-    {visitedCountryCount > countriesWithVideos && <p class="note">※ 概要欄の「しげ旅通算{visitedCountryCount}/195ヶ国」には、YouTube を始める前に行った国も含まれるため、この一覧には行ったことのある国が入っている場合があります。</p>}
+    {/* 目立たせるものではないので、最初は閉じておく（閉じていても検索エンジンは読む） */}
+    <details class="unv">
+      <summary><h2>しげ旅でまだ行っていない国</h2><span class="sub">{unvisitedCountries.length}か国</span></summary>
+      <p class="note top">日本が承認している国（日本を除く195か国）のうち、まだ動画が無い国（五十音順）</p>
+      <ul class="countries unvisited">
+        {unvisitedCountries.map((c) => <li><span><Flag iso={c.iso} />{c.name}</span></li>)}
+      </ul>
+      {visitedCountryCount > countriesWithVideos && <p class="note">※ 概要欄の「しげ旅通算{visitedCountryCount}/195ヶ国」には、YouTube を始める前に行った国も含まれるため、この一覧には行ったことのある国が入っている場合があります。</p>}
+    </details>
   </section>
 </Base>
 
