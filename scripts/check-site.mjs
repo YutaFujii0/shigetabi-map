@@ -21,7 +21,9 @@ const local = !args.includes('--base');
 
 const series = JSON.parse(fs.readFileSync('src/data/series.json', 'utf8'));
 const pick = (g) => series.find((s) => (s.group ?? 'travel') === g)?.id;
-const PAGES = ['/', ...['travel', 'worldcup', 'japan'].map(pick).filter(Boolean).map((id) => `/series/${id}/`)];
+// 国ページは1つ（dist にある最初の国。公開中のサイトを確かめる時はチュニジア）
+const country = local && fs.existsSync('dist/country') ? fs.readdirSync('dist/country').sort()[0] : 'tunisia';
+const PAGES = ['/', ...['travel', 'worldcup', 'japan'].map(pick).filter(Boolean).map((id) => `/series/${id}/`), ...(country ? [`/country/${country}/`] : [])];
 const WIDTHS = [
   { name: 'pc', width: 1440, height: 900 },
   { name: 'pc-wide', width: 2000, height: 1150 },
@@ -95,8 +97,9 @@ async function checkPage(browser, url, vp) {
     if (spread(0) > 2 || spread(1) > 2) fail(`${tag}: 読み込み中に高さが変わった（地図/Instagram: ${[...heights].join(' → ')}）`);
   }
 
-  // 操作：ホームは国のクリックで右のパネル、シリーズページは吹き出し
-  const mapSel = url === '/' ? '#homemap' : '#sermap';
+  // 操作：ホームは国のクリックで右のパネル、シリーズページは吹き出し、国ページはその国のページへ移る
+  const isCountry = url.startsWith('/country/');
+  const mapSel = url === '/' ? '#homemap' : isCountry ? '#cmap' : '#sermap';
   // 地図の表示範囲の中で、実際にクリックが届く（凡例やボタンに隠れていない）行った国を探す
   const hit = await page.evaluate((sel) => {
     const card = document.querySelector(sel);
@@ -117,8 +120,11 @@ async function checkPage(browser, url, vp) {
     const ok =
       url === '/'
         ? await page.locator(`[data-panel="${hit.id}"]`).isVisible()
-        : (await page.locator(`${mapSel} .bubble`).count()) > 0;
-    if (!ok) fail(`${tag}: 国（${hit.id}）をクリックしても${url === '/' ? 'パネルが切り替わらない' : '吹き出しが出ない'}`);
+        : isCountry
+          ? /\/country\//.test(page.url())
+          : (await page.locator(`${mapSel} .bubble`).count()) > 0;
+    if (!ok) fail(`${tag}: 国（${hit.id}）をクリックしても${url === '/' ? 'パネルが切り替わらない' : isCountry ? '国のページに移らない' : '吹き出しが出ない'}`);
+    if (isCountry) await page.goto(BASE + url, { waitUntil: 'networkidle' });
   } else fail(`${tag}: クリックできる国が見つからない`);
 
   fs.mkdirSync(OUT, { recursive: true });

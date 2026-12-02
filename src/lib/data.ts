@@ -2,6 +2,7 @@
 // 定期バッチ（クローラー）はこの JSON を更新して PR を出し、マージ → 再ビルドで反映する
 import countries from 'i18n-iso-countries';
 import ja from 'i18n-iso-countries/langs/ja.json';
+import en from 'i18n-iso-countries/langs/en.json';
 import seriesJson from '../data/series.json';
 import videosJson from '../data/videos.json';
 import stopsJson from '../data/stops.json';
@@ -12,6 +13,7 @@ import recognizedJson from '../data/recognized_countries.json';
 import { COUNTRY_SHAPES, countryCenter, project, type Pt } from './geo';
 
 countries.registerLocale(ja);
+countries.registerLocale(en);
 
 export type Series = {
   id: string;
@@ -232,3 +234,31 @@ for (const [iso, id] of firstLow) if (!firstSeries.has(iso)) firstSeries.set(iso
 export const firstSeriesOf = (iso: string) => firstSeries.get(iso);
 /** そのシリーズの動画に出てくる国・地域 */
 export const countriesOfSeries = (id: string) => new Set(videosOfSeries(id).flatMap((v) => v.countries));
+
+/* ---------- 国ごとのページ（/country/<英語名>/） ---------- */
+const slugify = (s: string) => s.normalize('NFKD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+/** 国ページの URL の名前。英語名から作る（例：tunisia, united-states-of-america） */
+// 英語の正式名が長い・政治的な表記になる国は、ふだんの呼び名にする
+const SLUG: Record<string, string> = {
+  US: 'united-states', CN: 'china', TW: 'taiwan', LA: 'laos', MD: 'moldova', VA: 'vatican', MK: 'north-macedonia',
+  FM: 'micronesia', BN: 'brunei', SX: 'sint-maarten', KR: 'south-korea', KP: 'north-korea', RU: 'russia', IR: 'iran', SY: 'syria',
+  VN: 'vietnam', BO: 'bolivia', VE: 'venezuela', TZ: 'tanzania', CD: 'dr-congo', CG: 'congo', PS: 'palestine', CZ: 'czechia',
+};
+export function countrySlug(iso: string): string {
+  const a2 = countryA2(iso);
+  if (a2 && SLUG[a2]) return SLUG[a2];
+  return slugify((a2 && countries.getName(a2, 'en')) || shapeName.get(iso) || iso) || iso;
+}
+/** 国ページを作る国・地域（動画がある所。日本は日本国内編のシリーズがあるので除く） */
+export const countryPages = visitedList.map((c) => ({ ...c, slug: countrySlug(c.iso) }));
+const pageByIso = new Map(countryPages.map((c) => [c.iso, c]));
+export const hasCountryPage = (iso: string) => pageByIso.has(iso);
+export const countryPath = (iso: string) => (pageByIso.has(iso) ? `country/${pageByIso.get(iso)!.slug}/` : undefined);
+/** その国の滞在（撮影時期の順） */
+export const stopsIn = (iso: string) => stops.filter((s) => s.iso_n3 === iso);
+
+/** 日本が承認している国（日本を除く195か国）のうち、まだ動画に出てこない国（五十音順） */
+export const unvisitedCountries = [...RECOGNIZED]
+  .filter((iso) => !visited.has(iso))
+  .map((iso) => ({ iso, name: countryName(iso) }))
+  .sort((a, b) => a.name.localeCompare(b.name, 'ja'));

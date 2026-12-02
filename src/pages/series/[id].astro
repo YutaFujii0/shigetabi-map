@@ -6,7 +6,7 @@ import Title from '../../components/Title.astro';
 import Flag from '../../components/Flag.astro';
 import { fitBox, unwrap } from '../../lib/geo';
 import {
-  allSeries, visited, countryName, seriesColor, seriesInGroup, seasonOf, videosByCountry, lastStopIn, seriesSummary, getSeries, ym, youtubeUrl, type Series,
+  allSeries, visited, countryName, seriesColor, seriesInGroup, seasonOf, videosByCountry, lastStopIn, seriesSummary, getSeries, ym, youtubeUrl, countryPath, type Series,
 } from '../../lib/data';
 
 export function getStaticPaths() {
@@ -16,6 +16,7 @@ interface Props { series: Series }
 const { series: se } = Astro.props;
 const base = import.meta.env.BASE_URL.replace(/\/$/, '');
 const seriesUrl = (id: string, iso?: string) => `${base}/series/${id}/${iso ? `#c-${iso}` : ''}`;
+const countryUrl = (iso: string) => (countryPath(iso) ? `${base}/${countryPath(iso)}` : undefined);
 const sm = seriesSummary(se);
 const group = seriesInGroup(se);
 const gi = group.findIndex((s) => s.id === se.id);
@@ -66,7 +67,7 @@ const bubbles = [...visited].map((iso) => {
   <div class="sp-head">
     <div>
       <div class="eyebrow">{season ? `🌍 シーズン${season}` : se.group === 'japan' ? <><Flag iso="392" /> 日本国内編</> : '🏆 ワールドカップ編'}</div>
-      <h1>{se.name}{!se.ended && <i class="live">旅の途中</i>}</h1>
+      <h1><span class="h1pre">しげ旅</span>{se.name}{!se.ended && <i class="live">旅の途中</i>}</h1>
     </div>
     <div class="sp-meta">
       <div><b>{ym(se.started)}</b>出発</div>
@@ -84,7 +85,7 @@ const bubbles = [...visited].map((iso) => {
     {sm.stops.map((s, k) => (
       <div class="vgroup" id={groupId(s, k)} data-iso={s.iso_n3}>
         <h3>
-          <span class="cn">{!japan && <span class="seq">{s.seq}</span>}<Flag iso={s.iso_n3} />{s.name}</span>
+          <span class="cn">{!japan && <span class="seq">{s.seq}</span>}<Flag iso={s.iso_n3} />{!japan && countryUrl(s.iso_n3) ? <a href={countryUrl(s.iso_n3)}>{s.name}</a> : s.name}</span>
           <small>{s.city && <span class="city">{s.city} ・ </span>}{range(s.arrived, s.departed)} ・ {s.videos.length}本</small>
         </h3>
         <ul class="vlist">{s.videos.map((v) => <VideoItem video={v} />)}</ul>
@@ -119,6 +120,7 @@ const bubbles = [...visited].map((iso) => {
         {b.inSeries
           ? <button type="button" class="bl" data-jump={b.iso}>下の動画リストで見る ↓</button>
           : b.other && <a class="bl" href={seriesUrl(b.other.id, b.iso)}>{b.other.name}を見る →</a>}
+        {!japan && countryUrl(b.iso) && <a class="bl" href={countryUrl(b.iso)}>{countryName(b.iso)}の動画まとめ →</a>}
       </div>
     </template>
   ))}

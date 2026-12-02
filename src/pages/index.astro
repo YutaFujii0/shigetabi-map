@@ -11,10 +11,15 @@ import {
   allSeries, visited, latestVideo, recentStops, currentPos, site,
   countryName, videosByCountry, lastStopIn, seriesOfCountry, seriesSummary, seriesPeriod, getSeries, ym, ymd, youtubeUrl,
   visitedCountryCount, visitedList, videos, seriesColor, travelSeries, worldcupSeries, japanSeries, seasonOf, JAPAN,
+  location, countryPath, unvisitedCountries, countriesWithVideos,
 } from '../lib/data';
 
 const base = import.meta.env.BASE_URL.replace(/\/$/, '');
 const seriesUrl = (id: string, iso?: string) => `${base}/series/${id}/${iso ? `#c-${iso}` : ''}`;
+const countryUrl = (iso: string) => (countryPath(iso) ? `${base}/${countryPath(iso)}` : undefined);
+// しげさんの現在地（推定）。「しげ旅 今どこ」で探す人向けに、地図のアイコンだけでなく文字でも出す
+const nowName = countryName(location.iso_n3);
+const nowAt = new Date(location.as_of).toLocaleDateString('ja-JP', { timeZone: 'Asia/Tokyo', year: 'numeric', month: 'numeric', day: 'numeric' });
 // 最新の動画のサムネイル（ページで一番大きく表示される画像）は先読みする
 const latestThumb = latestVideo.thumbnail ?? (latestVideo.video_id.startsWith('sample') ? undefined : `https://i.ytimg.com/vi/${latestVideo.video_id}/mqdefault.jpg`);
 const latestSeries = latestVideo.series_id ? getSeries(latestVideo.series_id) : null;
@@ -23,10 +28,10 @@ const fitNarrow = bbox(currentPos ? [...recentStops, currentPos] : recentStops, 
 const visitedIsos = [...visited].filter((iso) => iso !== JAPAN);
 const japanVideoCount = japanSeries.reduce((n, x) => n + seriesSummary(x).videoCount, 0);
 const seriesNames = travelSeries.map((x) => x.name).join('・') + (worldcupSeries.length ? `、ワールドカップ編（${worldcupSeries.map((x) => x.name.replace(/編$/, '')).join('・')}）` : '') + (japanSeries.length ? '、日本国内編' : '');
-const description = `旅系YouTuber「しげ旅（シゲタビ）」の旅のルートと訪問国リスト（${visitedCountryCount}か国）、${seriesNames}の全${allSeries.length}シリーズ・全${videos.length}本の動画リストを世界地図でまとめた非公式ファンサイト。国をクリックするとその国の動画リストが見られます。`;
+const description = `旅系YouTuber「しげ旅（しげたび・シゲタビ）」のしげさんは今どこ？ 現在地（推定）は${nowName}。旅のルートと訪問国リスト（${visitedCountryCount}か国）・まだ行っていない国、${seriesNames}の全${allSeries.length}シリーズ・全${videos.length}本の動画リストを世界地図でまとめた非公式ファンサイト。国をクリックするとその国の動画リストが見られます。`;
 const site_url = new URL(import.meta.env.BASE_URL, Astro.site).href;
 const jsonLd = [
-  { '@context': 'https://schema.org', '@type': 'WebSite', name: 'しげ旅ルートマップ', alternateName: ['しげ旅 ルート', 'しげ旅 リスト', 'しげ旅 訪問国リスト', 'シゲタビ ルート'], url: site_url, inLanguage: 'ja', description },
+  { '@context': 'https://schema.org', '@type': 'WebSite', name: 'しげ旅ルートマップ', alternateName: ['しげ旅 ルート', 'しげ旅 リスト', 'しげ旅 訪問国リスト', 'しげ旅 今どこ', 'しげたび', 'シゲタビ ルート'], url: site_url, inLanguage: 'ja', description },
   {
     '@context': 'https://schema.org',
     '@type': 'ItemList',
@@ -73,6 +78,7 @@ const jsonLd = [
               <div>動画 <b>{vs.length}本</b></div>
             </div>
             <ul class="vlist">{vs.map((v) => <VideoItem video={v} />)}</ul>
+            {countryUrl(iso) && <a class="serieslink" href={countryUrl(iso)}>{countryName(iso)}の動画まとめ <span>→</span></a>}
             {ss.map((x) => <a class="serieslink" href={seriesUrl(x.id, iso)}>{x.name}のルートと全動画 <span>→</span></a>)}
           </div>
         );
@@ -137,6 +143,13 @@ const jsonLd = [
     </div>
   </div>
 
+  <section class="now">
+    <h2>しげさんは今どこ？</h2>
+    <p>
+      <span class="now-c"><Flag iso={location.iso_n3} />{countryUrl(location.iso_n3) ? <a href={countryUrl(location.iso_n3)}>{nowName}</a> : <b>{nowName}</b>}</span>
+      <span class="now-s">（推定・{nowAt} 時点。{location.source === 'manual' ? '管理者が設定' : 'Instagram の投稿より'}）</span>
+    </p>
+  </section>
 
   <section class="sec">
     {/* 「旅のシリーズ」と「ワールドカップ編」をタブで切り替える */}
@@ -173,11 +186,18 @@ const jsonLd = [
     <ol class="countries">
       {visitedList.map((c) => (
         <li>
-          {c.series[0] ? <a href={seriesUrl(c.series.at(-1)!.id, c.iso)}><Flag iso={c.iso} />{c.name}</a> : <span><Flag iso={c.iso} />{c.name}</span>}
+          {countryUrl(c.iso) ? <a href={countryUrl(c.iso)}><Flag iso={c.iso} />{c.name}</a> : <span><Flag iso={c.iso} />{c.name}</span>}
           <small>{ym(c.since)}{!c.isCountry && '・地域'}</small>
         </li>
       ))}
     </ol>
+  </section>
+  <section class="sec plain">
+    <div class="sec-h"><h2>しげ旅でまだ行っていない国</h2><span class="sub">日本が承認している国（日本を除く195か国）のうち、まだ動画が無い国（{unvisitedCountries.length}か国・五十音順）</span></div>
+    <ul class="countries unvisited">
+      {unvisitedCountries.map((c) => <li><span><Flag iso={c.iso} />{c.name}</span></li>)}
+    </ul>
+    {visitedCountryCount > countriesWithVideos && <p class="note">※ 概要欄の「しげ旅通算{visitedCountryCount}/195ヶ国」には、YouTube を始める前に行った国も含まれるため、この一覧には行ったことのある国が入っている場合があります。</p>}
   </section>
 </Base>
 

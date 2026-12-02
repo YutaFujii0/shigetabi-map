@@ -1,0 +1,104 @@
+---
+// 国ごとのページ。「しげ旅 チュニジア」のような国名での検索の入口にする
+import Base from '../../layouts/Base.astro';
+import WorldMap from '../../components/WorldMap.astro';
+import VideoItem from '../../components/VideoItem.astro';
+import Flag from '../../components/Flag.astro';
+import { fitBox, unwrap, countryCenter } from '../../lib/geo';
+import {
+  countryPages, countryPath, stopsIn, videosByCountry, getSeries, seriesColor, ym, youtubeUrl,
+} from '../../lib/data';
+
+export function getStaticPaths() {
+  return countryPages.map((c, i) => ({ params: { slug: c.slug }, props: { i } }));
+}
+interface Props { i: number }
+const c = countryPages[Astro.props.i];
+const prev = countryPages[Astro.props.i - 1], next = countryPages[Astro.props.i + 1];
+const base = import.meta.env.BASE_URL.replace(/\/$/, '');
+const site_url = new URL(import.meta.env.BASE_URL, Astro.site).href;
+const url = (iso: string) => `${base}/${countryPath(iso)}`;
+const st = stopsIn(c.iso);
+const vs = videosByCountry(c.iso).reverse();
+const cities = [...new Set([...st.map((s) => s.city), ...vs.flatMap((v) => v.cities)].filter((x): x is string => !!x))];
+// 動画はシリーズ（＝訪れた旅）ごとにまとめる。シリーズ外の動画は最後に
+const groups = [...new Set(vs.map((v) => v.series_id ?? ''))].map((id) => {
+  const ss = st.filter((s) => s.series_id === id);
+  return { id, series: id ? getSeries(id) : null, videos: vs.filter((v) => (v.series_id ?? '') === id), when: [...new Set(ss.map((s) => ym(s.arrived)).filter(Boolean))] };
+});
+const visits = groups.filter((g) => g.series).map((g) => `${g.when.join('・') || ym(g.videos[0].published_at)}（${g.series!.name}）`);
+const center = countryCenter(c.iso);
+const pts = unwrap(st.length ? st : center ? [center] : []);
+const title = `しげ旅 ${c.name}｜動画リスト（${vs.length}本）・訪問時期・滞在地`;
+const description = `しげ旅（シゲタビ）でしげさんが訪れた${c.name}の動画${vs.length}本をまとめています。訪問時期：${visits.join('、') || ym(c.since)}。${cities.length ? `主な滞在地：${cities.slice(0, 8).join('・')}${cities.length > 8 ? 'ほか' : ''}。` : ''}`;
+const jsonLd = [
+  {
+    '@context': 'https://schema.org',
+    '@type': 'BreadcrumbList',
+    itemListElement: [
+      { '@type': 'ListItem', position: 1, name: 'しげ旅ルートマップ', item: site_url },
+      { '@type': 'ListItem', position: 2, name: `しげ旅 ${c.name}`, item: new URL(countryPath(c.iso)!, site_url).href },
+    ],
+  },
+  {
+    '@context': 'https://schema.org',
+    '@type': 'ItemList',
+    name: `しげ旅 ${c.name}の動画リスト`,
+    itemListElement: vs.map((v, k) => ({ '@type': 'ListItem', position: k + 1, name: v.title, url: youtubeUrl(v.video_id) })),
+  },
+];
+// 地図で国を押したら、その国のページへ移る
+const links = Object.fromEntries(countryPages.map((x) => [x.iso, url(x.iso)]));
+---
+<Base title={title} description={description} jsonLd={jsonLd}>
+  <a class="crumb" href={`${base}/`}>← ホーム</a>
+  <div class="sp-head">
+    <div>
+      <div class="eyebrow">{groups.filter((g) => g.series).map((g) => g.series!.name).join(' / ') || '国・地域'}{!c.isCountry && '（国数に含まない地域）'}</div>
+      <h1><span class="h1pre">しげ旅</span><Flag iso={c.iso} />{c.name}</h1>
+    </div>
+    <div class="sp-meta">
+      <div><b>{ym(c.since)}</b>初めて訪問</div>
+      <div><b>{vs.length}</b>本の動画</div>
+      {cities.length > 0 && <div><b>{cities.length}</b>か所</div>}
+    </div>
+  </div>
+
+  <div class="seriesmap">
+    <WorldMap id="cmap" route={st} noRoute fit={fitBox(pts, 0.4, 28)} fitNarrow={fitBox(pts, 0.3, 22)} />
+  </div>
+
+  <section class="box">
+    <h2>{c.name}の動画リスト</h2>
+    {cities.length > 0 && <p class="cinfo">主な滞在地：{cities.join('・')}</p>}
+    {groups.map((g) => (
+      <div class="vgroup">
+        <h3>
+          {g.series
+            ? <span class="cn"><i class="sdot" style={`background:${seriesColor(g.series.id)}`}></i><a href={`${base}/series/${g.series.id}/#c-${c.iso}`}>{g.series.name}</a></span>
+            : <span class="cn">そのほかの動画</span>}
+          <small>{g.when.length ? `${g.when.join('・')} ・ ` : ''}{g.videos.length}本</small>
+        </h3>
+        <ul class="vlist">{g.videos.map((v) => <VideoItem video={v} />)}</ul>
+      </div>
+    ))}
+  </section>
+
+  <nav class="pn" aria-label="前後に訪れた国">
+    {prev && <a href={url(prev.iso)}>← 前に訪れた国<b>{prev.name}</b></a>}
+    {next && <a class="nx" href={url(next.iso)}>次に訪れた国 →<b>{next.name}</b></a>}
+  </nav>
+  <script type="application/json" id="country-links" set:html={JSON.stringify({ self: c.iso, links })}></script>
+</Base>
+
+<script>
+  import { initMap, type PickDetail } from '../../scripts/map';
+  const card = document.getElementById('cmap')!;
+  const map = initMap(card);
+  const { self, links } = JSON.parse(document.getElementById('country-links')!.textContent!) as { self: string; links: Record<string, string> };
+  map.select(self);
+  card.addEventListener('map:pick', (e) => {
+    const { id } = (e as CustomEvent<PickDetail>).detail;
+    if (id !== self && links[id]) location.href = links[id];
+  });
+</script>
