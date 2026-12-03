@@ -10,6 +10,7 @@ import countriesJson from '../data/countries.json';
 import locationJson from '../data/location.json';
 import siteJson from '../data/site.json';
 import recognizedJson from '../data/recognized_countries.json';
+import instagramJson from '../data/instagram_visits.json';
 import { COUNTRY_SHAPES, countryCenter, project, type Pt } from './geo';
 
 countries.registerLocale(ja);
@@ -262,3 +263,17 @@ export const unvisitedCountries = [...RECOGNIZED]
   .filter((iso) => !visited.has(iso))
   .map((iso) => ({ iso, name: countryName(iso) }))
   .sort((a, b) => a.name.localeCompare(b.name, 'ja'));
+
+/* ---------- Instagram で行ったと分かっていて、動画はまだの国 ---------- */
+export type PendingVisit = { iso_n3: string; arrived: string; city?: string; series_id: string | null };
+// 色は今進行中の旅のシリーズ（無ければ一番新しい旅のシリーズ）
+const ongoing = travelSeries.findLast((s) => !s.ended) ?? travelSeries.at(-1);
+const pendingList: PendingVisit[] = [
+  ...(instagramJson.visits as { iso_n3: string; arrived: string; city?: string; series_id?: string }[]),
+  { iso_n3: location.iso_n3, arrived: location.as_of.slice(0, 10) },
+]
+  .map((v) => ({ series_id: ongoing?.id ?? null, ...v }) as PendingVisit)
+  .filter((v) => v.iso_n3 !== JAPAN && !visited.has(v.iso_n3));
+/** 国 → 動画がまだの訪問（同じ国が複数あれば最初の到着） */
+export const pendingVisits = new Map<string, PendingVisit>();
+for (const v of pendingList.sort((a, b) => a.arrived.localeCompare(b.arrived))) if (!pendingVisits.has(v.iso_n3)) pendingVisits.set(v.iso_n3, v);

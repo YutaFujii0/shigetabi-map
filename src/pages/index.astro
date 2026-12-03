@@ -11,7 +11,7 @@ import {
   allSeries, visited, latestVideo, recentStops, currentPos, site,
   countryName, videosByCountry, lastStopIn, seriesOfCountry, seriesSummary, seriesPeriod, getSeries, ym, ymd, youtubeUrl,
   visitedCountryCount, visitedList, videos, seriesColor, travelSeries, worldcupSeries, japanSeries, seasonOf, JAPAN,
-  location, countryPath, unvisitedCountries, countriesWithVideos,
+  location, countryPath, unvisitedCountries, countriesWithVideos, pendingVisits,
 } from '../lib/data';
 
 const base = import.meta.env.BASE_URL.replace(/\/$/, '');
@@ -97,6 +97,20 @@ const jsonLd = [
           ? japanSeries.map((x) => <a class="serieslink" href={seriesUrl(x.id)}>{x.name}（{seriesSummary(x).videoCount}本） <span>→</span></a>)
           : <p class="empty">日本国内編の動画はまだ取り込んでいません。</p>}
       </div>
+
+      {/* Instagram で到着が分かっていて、動画はまだの国 */}
+      {[...pendingVisits.values()].map((p) => (
+        <div data-panel={p.iso_n3} hidden>
+          <button type="button" class="back" data-latest>← 最新の動画に戻る</button>
+          <div class="eyebrow">{p.series_id ? `${getSeries(p.series_id).name} ・ ` : ''}Instagram で訪問</div>
+          <h3><Flag iso={p.iso_n3} />{countryName(p.iso_n3)}</h3>
+          <div class="meta">
+            <div>到着 <b>{ymd(p.arrived)}</b>{p.city && <> ・ <b>{p.city}</b></>}</div>
+          </div>
+          <p class="empty">Instagram の投稿で到着が報告されています。YouTube の動画はまだありません。</p>
+          <a class="serieslink" href={site.instagram_url} target="_blank" rel="noopener">Instagram を見る <span>→</span></a>
+        </div>
+      ))}
 
       <div data-panel="none" hidden>
         <button type="button" class="back" data-latest>← 最新の動画に戻る</button>
@@ -198,7 +212,7 @@ const jsonLd = [
       <summary><h2>しげ旅でまだ行っていない国</h2><span class="sub">{unvisitedCountries.length}か国</span></summary>
       <p class="note top">日本が承認している国（日本を除く195か国）のうち、まだ動画が無い国（五十音順）</p>
       <ul class="countries unvisited">
-        {unvisitedCountries.map((c) => <li><span><Flag iso={c.iso} />{c.name}</span></li>)}
+        {unvisitedCountries.map((c) => <li><span><Flag iso={c.iso} />{c.name}</span>{pendingVisits.has(c.iso) && <small>Instagram で訪問</small>}</li>)}
       </ul>
       {visitedCountryCount > countriesWithVideos && <p class="note">※ 概要欄の「しげ旅通算{visitedCountryCount}/195ヶ国」には、YouTube を始める前に行った国も含まれるため、この一覧には行ったことのある国が入っている場合があります。</p>}
     </details>

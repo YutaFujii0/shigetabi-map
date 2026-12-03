@@ -29,6 +29,7 @@ export function initMap(card: HTMLElement): MapController {
   const names: Record<string, string> = JSON.parse(card.querySelector('[data-names]')?.textContent ?? '{}');
   const scaled = [...svg.querySelectorAll<SVGGElement>('[data-sx]')];
   const dots = [...gC.querySelectorAll<SVGCircleElement>('circle.dot')];
+  const hatches = [...svg.querySelectorAll<SVGPatternElement>('pattern.hatch')];
   const fillWidth = card.hasAttribute('data-fill-width');
   const routes = [...gR.querySelectorAll<SVGPathElement>('.rt')];
   let view = { cx: W / 2, cy: H / 2, k: 1 };
@@ -55,6 +56,8 @@ export function initMap(card: HTMLElement): MapController {
     for (const g of scaled) g.setAttribute('transform', `translate(${g.dataset.sx},${g.dataset.sy}) scale(${s})`);
     for (const p of routes) p.style.strokeWidth = String(1.3 * s);
     const px = svg.getBoundingClientRect().width / w || 1; // 地図の 1 単位が何 px か
+    // 斜線の模様は、拡大しても画面上で約 6px 間隔に保つ（模様は 4 単位で1周期）
+    for (const p of hatches) p.setAttribute('patternTransform', `rotate(45) scale(${6 / px / 4})`);
     for (const d of dots) {
       // 形が十分大きく見えるようになったら点は消す。点はタップしやすいよう半径 6px 前後
       const hide = Number(d.dataset.size) * px > 18;
