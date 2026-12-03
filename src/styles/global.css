@@ -190,6 +190,9 @@ img { max-width: 100%; display: block; }
 /* 行は「番号｜国旗と国名｜年月」の位置をそろえる */
 .countries li { display: grid; grid-template-columns: 2.4em minmax(0, 1fr) auto; align-items: baseline; gap: 8px; font-size: 14px; counter-increment: c; min-width: 0; }
 .countries li::before { content: counter(c); font: 500 11px var(--f-num); color: var(--muted); text-align: right; }
+/* 国数に含まない地域（台湾・香港など）は番号を付けない。番号が概要欄の「通算○ヶ国」とそろう */
+.countries li.region { counter-increment: none; }
+.countries li.region::before { content: ""; }
 .countries a, .countries span { display: inline-flex; align-items: center; gap: 6px; text-decoration: none; font-weight: 700; line-height: 1.4; min-width: 0; }
 .countries a:hover { color: var(--accent); }
 /* まだ行っていない国：番号は付けないが、訪問国リストと同じ列の位置にそろえる（番号の列は空ける）。目立たせないようグレーに */

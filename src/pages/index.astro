@@ -196,10 +196,10 @@ const jsonLd = [
     ))}
   </section>
   <section class="sec plain">
-    <div class="sec-h"><h2>しげ旅の訪問国リスト</h2><span class="sub">動画がある国・地域を、初めて訪れた順に（{visitedList.length}か所）</span></div>
+    <div class="sec-h"><h2>しげ旅の訪問国リスト</h2><span class="sub">動画がある国・地域を、初めて訪れた順に（{visitedList.filter((c) => c.isCountry).length}か国＋地域{visitedList.filter((c) => !c.isCountry).length}か所。番号は国だけに付ける）</span></div>
     <ol class="countries">
       {visitedList.map((c) => (
-        <li>
+        <li class:list={[!c.isCountry && 'region']}>
           {countryUrl(c.iso) ? <a href={countryUrl(c.iso)}><Flag iso={c.iso} />{c.name}</a> : <span><Flag iso={c.iso} />{c.name}</span>}
           <small>{ym(c.since)}{!c.isCountry && '・地域'}</small>
         </li>
