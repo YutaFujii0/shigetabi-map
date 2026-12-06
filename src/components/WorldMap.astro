@@ -72,7 +72,7 @@ for (const c of [...COUNTRY_SHAPES, ...dots]) {
     : visited.has(c.id)
     ? `${name}（${s ? `${ym(s.arrived)}・${getSeries(s.series_id).name}` : '動画あり'}${latestCountries.has(c.id) ? '・最新動画' : ''}${extra}）`
     : pendingVisits.has(c.id)
-    ? `${name}（${ym(pendingVisits.get(c.id)!.arrived)}・Instagram で到着報告・動画はまだ）`
+    ? `${name}（${ym(pendingVisits.get(c.id)!.arrived)}・行った国・動画未公開）`
     : UNRECOGNIZED_STATES.has(c.id)
       ? `${name}・日本が承認していない国・地域`
       : `${name}・まだの国`;
@@ -161,10 +161,9 @@ const markerTitle = `しげさん（推定）：${countryName(location.iso_n3)}�
     {routeLabel && (
       <span><svg class="lg-route" viewBox="0 0 22 8" aria-hidden="true"><path d="M1 6 Q11 0 21 6"></path></svg>{routeLabel}</span>
     )}
-    {showHatchLegend && <span><i class="sw hatch" style={`--c:${hatchLegendColor}`}></i>Instagram で訪問（動画はまだ）</span>}
+    {showHatchLegend && <span><i class="sw hatch" style={`--c:${focusSeries ? hatchLegendColor : multiColor}`}></i>行った国（動画未公開）</span>}
     {focusSeries && <span><i class="sw" style="background:var(--japan)"></i>日本</span>}
     <span><i class="sw outline"></i>最新動画の国</span>
-    <span><i class="sw" style="background:var(--land)"></i>まだの国</span>
     {marker && (
       <span><svg class="mk-ico" viewBox="-12 -12 24 24" aria-hidden="true"><g class="legend-mk"><circle class="ring" r="9"></circle><circle class="core" r="5"></circle></g></svg>しげさん（推定）</span>
     )}

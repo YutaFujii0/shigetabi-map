@@ -91,7 +91,8 @@ img { max-width: 100%; display: block; }
 .maplegend { position: absolute; left: 12px; bottom: 12px; display: flex; flex-wrap: wrap; gap: 4px 12px; font-size: 12px; background: var(--surface); box-shadow: var(--shadow); border-radius: 8px; padding: 6px 10px; max-width: calc(100% - 24px); }
 .maplegend span { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }
 .sw { width: 12px; height: 12px; border-radius: 3px; display: inline-block; flex: none; }
-.sw.hatch { background: repeating-linear-gradient(45deg, var(--c) 0 2px, var(--land) 2px 4px); }
+/* --c は1色でも、シリーズの色を並べた conic-gradient（凡例の「行った国」と同じ）でもよい */
+.sw.hatch { background: repeating-linear-gradient(45deg, transparent 0 2px, var(--land) 2px 4px), var(--c); }
 .c.dot.ig { fill-opacity: 0.55; }
 .sw.outline { background: transparent; box-shadow: inset 0 0 0 2.5px var(--ink); }
 .lg-route { width: 22px; height: 8px; flex: none; }
