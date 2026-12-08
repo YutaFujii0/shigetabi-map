@@ -13942,5 +13942,27 @@
       "confidence": 1,
       "reviewed": false
     }
+  },
+  {
+    "video_id": "7RGFJJNqk6M",
+    "title": "マドリード旅🇪🇸スペインの首都でバル飲み歩き【ヨーロッパ#69】2026年9月7日〜9日、9月28日〜10月2日",
+    "published_at": "2026-12-07T11:05:37Z",
+    "duration": "PT49M15S",
+    "series_id": "europe",
+    "episode": 69,
+    "countries": [
+      "724"
+    ],
+    "cities": [
+      "マドリード"
+    ],
+    "filmed_at": null,
+    "tally": 138,
+    "thumbnail": "https://i.ytimg.com/vi/7RGFJJNqk6M/mqdefault.jpg",
+    "extract": {
+      "method": "title",
+      "confidence": 1,
+      "reviewed": false
+    }
   }
 ]

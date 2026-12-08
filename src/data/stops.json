@@ -1014,6 +1014,19 @@
     ]
   },
   {
+    "series_id": "europe",
+    "seq": 62,
+    "iso_n3": "724",
+    "city": "マドリード",
+    "lat": 40.42,
+    "lng": -3.69,
+    "arrived": "2026-12-07",
+    "departed": "2026-12-07",
+    "video_ids": [
+      "7RGFJJNqk6M"
+    ]
+  },
+  {
     "series_id": "north-america",
     "seq": 1,
     "iso_n3": "840",
