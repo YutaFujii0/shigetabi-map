@@ -20,6 +20,9 @@ const countryUrl = (iso: string) => (countryPath(iso) ? `${base}/${countryPath(i
 // しげさんの現在地（推定）。「しげ旅 今どこ」で探す人向けに、地図のアイコンだけでなく文字でも出す
 const nowName = countryName(location.iso_n3);
 const nowAt = new Date(location.as_of).toLocaleDateString('ja-JP', { timeZone: 'Asia/Tokyo', year: 'numeric', month: 'numeric', day: 'numeric' });
+// 最終更新：現在地か最新の動画か、新しい方の日時（ビルドした日ではなく、中身が変わった日）
+const lastModified = new Date(Math.max(Date.parse(location.as_of), Date.parse(videos.at(-1)!.published_at)));
+const lastModifiedText = lastModified.toLocaleDateString('ja-JP', { timeZone: 'Asia/Tokyo', year: 'numeric', month: 'long', day: 'numeric' });
 // 最新の動画のサムネイル（ページで一番大きく表示される画像）は先読みする
 const latestThumb = latestVideo.thumbnail ?? (latestVideo.video_id.startsWith('sample') ? undefined : `https://i.ytimg.com/vi/${latestVideo.video_id}/mqdefault.jpg`);
 const latestSeries = latestVideo.series_id ? getSeries(latestVideo.series_id) : null;
@@ -28,7 +31,7 @@ const fitNarrow = bbox(currentPos ? [...recentStops, currentPos] : recentStops, 
 const visitedIsos = [...visited].filter((iso) => iso !== JAPAN);
 const japanVideoCount = japanSeries.reduce((n, x) => n + seriesSummary(x).videoCount, 0);
 const seriesNames = travelSeries.map((x) => x.name).join('・') + (worldcupSeries.length ? `、ワールドカップ編（${worldcupSeries.map((x) => x.name.replace(/編$/, '')).join('・')}）` : '') + (japanSeries.length ? '、日本国内編' : '');
-const description = `旅系YouTuber「しげ旅（しげたび・シゲタビ）」のしげさんは今どこ？ 現在地（推定）は${nowName}。旅のルートと訪問国リスト（${visitedCountryCount}か国）・まだ行っていない国、${seriesNames}の全${allSeries.length}シリーズ・全${videos.length}本の動画リストを世界地図でまとめた非公式ファンサイト。国をクリックするとその国の動画リストが見られます。`;
+const description = `しげ旅のしげさんは今どこ？現在地は${nowName}（推定）。旅系YouTuber「しげ旅（しげたび・シゲタビ）」の旅のルートと訪問国リスト（${visitedCountryCount}か国）・まだ行っていない国、${seriesNames}の全${allSeries.length}シリーズ・全${videos.length}本の動画リストを世界地図でまとめた非公式ファンサイト。国をクリックするとその国の動画リストが見られます。`;
 const site_url = new URL(import.meta.env.BASE_URL, Astro.site).href;
 const jsonLd = [
   { '@context': 'https://schema.org', '@type': 'WebSite', name: 'しげ旅ルートマップ', alternateName: ['しげ旅 ルート', 'しげ旅 リスト', 'しげ旅 訪問国リスト', 'しげ旅 今どこ', 'しげたび', 'シゲタビ ルート'], url: site_url, inLanguage: 'ja', description },
@@ -40,7 +43,7 @@ const jsonLd = [
   },
 ];
 ---
-<Base home description={description} jsonLd={jsonLd} preloadImage={latestThumb}>
+<Base home description={description} jsonLd={jsonLd} preloadImage={latestThumb} dateModified={lastModified.toISOString()}>
   <div class="main">
     <WorldMap id="homemap" route={recentStops} routeLabel="直近5か国のルート" marker fillWidth fit={{ x: 0, y: 0, w: W, h: H }} fitNarrow={fitNarrow}>
       <!-- スマホ：国をタップしても自動ではスクロールせず、この案内から動画一覧へ移る -->
@@ -163,6 +166,7 @@ const jsonLd = [
       <span class="now-c"><Flag iso={location.iso_n3} />{countryUrl(location.iso_n3) ? <a href={countryUrl(location.iso_n3)}>{nowName}</a> : <b>{nowName}</b>}</span>
       <span class="now-s">（推定・{nowAt} 時点。{location.source === 'manual' ? '管理者が設定' : 'Instagram の投稿より'}）</span>
     </p>
+    <span class="now-upd">最終更新：<time datetime={lastModified.toISOString()}>{lastModifiedText}</time></span>
   </section>
 
   <section class="sec">

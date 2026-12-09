@@ -12,11 +12,13 @@ interface Props {
   home?: boolean;
   /** 最初に大きく表示される画像（LCP）を先読みする */
   preloadImage?: string;
+  /** 中身が最後に変わった日時（ISO 8601）。WebPage の JSON-LD に入れる */
+  dateModified?: string;
 }
-const { title, description, jsonLd = [], home = false, preloadImage } = Astro.props;
+const { title, description, jsonLd = [], home = false, preloadImage, dateModified } = Astro.props;
 const base = import.meta.env.BASE_URL;
 const SITE_NAME = 'しげ旅ルートマップ';
-const pageTitle = title ? `${title}｜${SITE_NAME}` : `${SITE_NAME}｜しげ旅のルート・訪問国リスト・全動画リスト（非公式ファンサイト）`;
+const pageTitle = title ? `${title}｜${SITE_NAME}` : `しげ旅は今どこ？現在地・ルートマップ・訪問国リスト｜${SITE_NAME}（非公式）`;
 const canonical = new URL(Astro.url.pathname, Astro.site).href;
 const ogImage = new URL(`${base.replace(/\/$/, '')}/og.png`, Astro.site).href;
 const Logo = home ? 'h1' : 'div';
@@ -49,7 +51,7 @@ const seriesCss = allSeries.map((x) => `:where(.c).v.s-${x.id}{fill:${seriesColo
     <meta name="twitter:image" content={ogImage} />
     <style is:inline set:html={seriesCss}></style>
     {/* 検索結果の画像は、動画のサムネイルではなくサイトの地図画像（og.png）を使ってもらう */}
-    <script type="application/ld+json" set:html={JSON.stringify({ '@context': 'https://schema.org', '@type': 'WebPage', url: canonical, name: pageTitle, primaryImageOfPage: { '@type': 'ImageObject', url: ogImage, width: 1200, height: 630 }, image: ogImage })}></script>
+    <script type="application/ld+json" set:html={JSON.stringify({ '@context': 'https://schema.org', '@type': 'WebPage', url: canonical, name: pageTitle, primaryImageOfPage: { '@type': 'ImageObject', url: ogImage, width: 1200, height: 630 }, image: ogImage, ...(dateModified && { dateModified }) })}></script>
     {jsonLd.map((d) => <script type="application/ld+json" set:html={JSON.stringify(d)}></script>)}
     <meta name="theme-color" content="#FAFAF7" />
     <link rel="icon" href={`${base.replace(/\/$/, '')}/favicon.svg`} type="image/svg+xml" />
