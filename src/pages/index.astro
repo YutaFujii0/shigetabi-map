@@ -55,7 +55,7 @@ const jsonLd = [
       <!-- 初期表示：最新の動画1本。現在地とは混ぜない -->
       <div data-panel="latest">
         <div class="eyebrow">最新の動画</div>
-        <a class="lv" href={youtubeUrl(latestVideo.video_id)} target="_blank" rel="noopener">
+        <a class="lv" href={youtubeUrl(latestVideo.video_id)} target="_blank" rel="noopener" data-title={latestVideo.title}>
           <Thumb video={latestVideo} priority />
           <div class="bd">
             <div class="sr"><i class="sw outline"></i>{latestNames}{latestSeries && ` ・ ${latestSeries.name}`}</div>

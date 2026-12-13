@@ -114,7 +114,7 @@ const bubbles = [...visited].map((iso) => {
         </div>
         <ul>
           {b.vs.map((v) => (
-            <li><a href={youtubeUrl(v.video_id)} target="_blank" rel="noopener"><span class="ep2">{v.episode != null ? `#${v.episode}` : ''}</span><span><Title title={v.title} stripSeries /></span></a></li>
+            <li><a href={youtubeUrl(v.video_id)} target="_blank" rel="noopener" data-title={v.title}><span class="ep2">{v.episode != null ? `#${v.episode}` : ''}</span><span><Title title={v.title} stripSeries /></span></a></li>
           ))}
         </ul>
         {b.inSeries

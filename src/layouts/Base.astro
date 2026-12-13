@@ -116,6 +116,31 @@ const seriesCss = allSeries.map((x) => `:where(.c).v.s-${x.id}{fill:${seriesColo
         const roots: ParentNode[] = [document, ...[...document.querySelectorAll('template')].map((t) => t.content)];
         for (const root of roots) root.querySelectorAll('a[href^="https://www.youtube.com/"]').forEach((a) => a.removeAttribute('target'));
       }
+
+      // YouTube のリンクを押したら、Google アナリティクスに youtube_click を送る（gtag は本番で人が開いた時だけある）。
+      // 吹き出しなど後から足されるリンクも拾うよう、document でまとめて受ける。中ボタンで新しいタブに開いた時も数える
+      const sendYoutubeClick = (e: MouseEvent) => {
+        if (e.type === 'auxclick' && e.button !== 1) return;
+        const a = (e.target as Element | null)?.closest<HTMLAnchorElement>('a[href^="https://www.youtube.com/"]');
+        const gtag = (window as { gtag?: (...args: unknown[]) => void }).gtag;
+        if (!a || !gtag) return;
+        const videoId = new URL(a.href).searchParams.get('v') ?? '';
+        const area = a.closest('.count-src') ? 'header'
+          : a.closest('[data-panel="latest"]') ? 'latest_video'
+          : a.closest('.bubble') ? 'map_bubble'
+          : a.closest('[data-panel]') ? 'map_panel'
+          : 'video_list';
+        gtag('event', 'youtube_click', {
+          link_url: a.href,
+          link_type: videoId ? 'video' : 'channel',
+          link_area: area,
+          video_id: videoId,
+          video_title: (a.dataset.title ?? '').slice(0, 100),
+          transport_type: 'beacon',
+        });
+      };
+      document.addEventListener('click', sendYoutubeClick, true);
+      document.addEventListener('auxclick', sendYoutubeClick, true);
     </script>
   </body>
 </html>
