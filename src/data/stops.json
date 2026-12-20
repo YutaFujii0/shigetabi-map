@@ -1017,6 +1017,19 @@
     "series_id": "europe",
     "seq": 62,
     "iso_n3": "724",
+    "city": "ビルバオ",
+    "lat": 43.26,
+    "lng": -2.92,
+    "arrived": "2026-09-09",
+    "departed": "2026-09-15",
+    "video_ids": [
+      "5ITkGxN1bbw"
+    ]
+  },
+  {
+    "series_id": "europe",
+    "seq": 63,
+    "iso_n3": "724",
     "city": "マドリード",
     "lat": 40.42,
     "lng": -3.69,

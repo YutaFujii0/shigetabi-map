@@ -13964,5 +13964,30 @@
       "confidence": 1,
       "reviewed": false
     }
+  },
+  {
+    "video_id": "5ITkGxN1bbw",
+    "title": "ビルバオ・サンセバスチャン旅🇪🇸スペイン美食の街でバル21軒飲み歩き【ヨーロッパ#70】2026年9月9日〜15日",
+    "published_at": "2026-12-20T04:54:43Z",
+    "duration": "PT1H23M18S",
+    "series_id": "europe",
+    "episode": 70,
+    "countries": [
+      "724"
+    ],
+    "cities": [
+      "ビルバオ"
+    ],
+    "filmed_at": {
+      "from": "2026-09-09",
+      "to": "2026-09-15"
+    },
+    "tally": 138,
+    "thumbnail": "https://i.ytimg.com/vi/5ITkGxN1bbw/mqdefault.jpg",
+    "extract": {
+      "method": "title",
+      "confidence": 1,
+      "reviewed": false
+    }
   }
 ]
