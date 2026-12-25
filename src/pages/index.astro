@@ -11,17 +11,17 @@ import {
   allSeries, visited, latestVideo, recentStops, currentPos, site,
   countryName, videosByCountry, lastStopIn, seriesOfCountry, seriesSummary, seriesPeriod, getSeries, ym, ymd, youtubeUrl,
   visitedCountryCount, visitedList, videos, seriesColor, travelSeries, worldcupSeries, japanSeries, seasonOf, JAPAN,
-  location, countryPath, unvisitedCountries, countriesWithVideos, pendingVisits,
+  location, lastTrip, countryPath, unvisitedCountries, countriesWithVideos, pendingVisits,
 } from '../lib/data';
 
 const base = import.meta.env.BASE_URL.replace(/\/$/, '');
 const seriesUrl = (id: string, iso?: string) => `${base}/series/${id}/${iso ? `#c-${iso}` : ''}`;
 const countryUrl = (iso: string) => (countryPath(iso) ? `${base}/${countryPath(iso)}` : undefined);
-// しげさんの現在地（推定）。「しげ旅 今どこ」で探す人向けに、地図のアイコンだけでなく文字でも出す
-const nowName = countryName(location.iso_n3);
-const nowAt = new Date(location.as_of).toLocaleDateString('ja-JP', { timeZone: 'Asia/Tokyo', year: 'numeric', month: 'numeric', day: 'numeric' });
-// 最終更新：現在地か最新の動画か、新しい方の日時（ビルドした日ではなく、中身が変わった日）
-const lastModified = new Date(Math.max(Date.parse(location.as_of), Date.parse(videos.at(-1)!.published_at)));
+// しげさんの現在地（推定）。ひと休み中（location が null）は居場所も時点も出さない。「しげ旅 今どこ」で探す人向けに、地図のアイコンだけでなく文字でも出す
+const nowName = location && countryName(location.iso_n3);
+const nowAt = location && new Date(location.as_of).toLocaleDateString('ja-JP', { timeZone: 'Asia/Tokyo', year: 'numeric', month: 'numeric', day: 'numeric' });
+// 最終更新：現在地か最新の動画か、新しい方の日時。ひと休み中は、休みに入った日が分からないよう動画の日時だけにする（ビルドした日ではなく、中身が変わった日）
+const lastModified = new Date(Math.max(location ? Date.parse(location.as_of) : 0, Date.parse(videos.at(-1)!.published_at)));
 const lastModifiedText = lastModified.toLocaleDateString('ja-JP', { timeZone: 'Asia/Tokyo', year: 'numeric', month: 'long', day: 'numeric' });
 // 最新の動画のサムネイル（ページで一番大きく表示される画像）は先読みする
 const latestThumb = latestVideo.thumbnail ?? (latestVideo.video_id.startsWith('sample') ? undefined : `https://i.ytimg.com/vi/${latestVideo.video_id}/mqdefault.jpg`);
@@ -31,7 +31,7 @@ const fitNarrow = bbox(currentPos ? [...recentStops, currentPos] : recentStops, 
 const visitedIsos = [...visited].filter((iso) => iso !== JAPAN);
 const japanVideoCount = japanSeries.reduce((n, x) => n + seriesSummary(x).videoCount, 0);
 const seriesNames = travelSeries.map((x) => x.name).join('・') + (worldcupSeries.length ? `、ワールドカップ編（${worldcupSeries.map((x) => x.name.replace(/編$/, '')).join('・')}）` : '') + (japanSeries.length ? '、日本国内編' : '');
-const description = `しげ旅のしげさんは今どこ？現在地は${nowName}（推定）。旅系YouTuber「しげ旅（しげたび・シゲタビ）」の旅のルートと訪問国リスト（${visitedCountryCount}か国）・まだ行っていない国、${seriesNames}の全${allSeries.length}シリーズ・全${videos.length}本の動画リストを世界地図でまとめた非公式ファンサイト。国をクリックするとその国の動画リストが見られます。`;
+const description = `しげ旅のしげさんは今どこ？${nowName ? `現在地は${nowName}（推定）` : '旅はひと休み中'}。旅系YouTuber「しげ旅（しげたび・シゲタビ）」の旅のルートと訪問国リスト（${visitedCountryCount}か国）・まだ行っていない国、${seriesNames}の全${allSeries.length}シリーズ・全${videos.length}本の動画リストを世界地図でまとめた非公式ファンサイト。国をクリックするとその国の動画リストが見られます。`;
 const site_url = new URL(import.meta.env.BASE_URL, Astro.site).href;
 const jsonLd = [
   { '@context': 'https://schema.org', '@type': 'WebSite', name: 'しげ旅ルートマップ', alternateName: ['しげ旅 ルート', 'しげ旅 リスト', 'しげ旅 訪問国リスト', 'しげ旅 今どこ', 'しげたび', 'シゲタビ ルート'], url: site_url, inLanguage: 'ja', description },
@@ -162,10 +162,14 @@ const jsonLd = [
 
   <section class="now">
     <h2>しげさんは今どこ？</h2>
-    <p>
+    {location && <p>
       <span class="now-c"><Flag iso={location.iso_n3} />{countryUrl(location.iso_n3) ? <a href={countryUrl(location.iso_n3)}>{nowName}</a> : <b>{nowName}</b>}</span>
       <span class="now-s">（推定・{nowAt} 時点。{location.source === 'manual' ? '管理者が設定' : 'Instagram の投稿より'}）</span>
-    </p>
+    </p>}
+    {lastTrip && <p>
+      <span class="now-c">🧳 旅はひと休み中。</span><span class="now-c">次の旅をお楽しみに！</span>
+      <span class="now-s">直近の旅先：<Flag iso={lastTrip.iso_n3} /> {countryUrl(lastTrip.iso_n3) ? <a href={countryUrl(lastTrip.iso_n3)}>{countryName(lastTrip.iso_n3)}</a> : countryName(lastTrip.iso_n3)}（{Number(lastTrip.month.slice(0, 4))}年{Number(lastTrip.month.slice(5, 7))}月）</span>
+    </p>}
     <span class="now-upd">最終更新：<time datetime={lastModified.toISOString()}>{lastModifiedText}</time></span>
   </section>
 

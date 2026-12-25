@@ -37,7 +37,7 @@ Astro（静的出力）＋ d3-geo / world-atlas（Natural Earth 110m）。地図
 | `site.json` | 人 | チャンネル・Instagram のアカウント。Instagram はプロフィールの公式埋め込み（直近の投稿が自動で更新される）で表示 |
 | `recognized_countries.json` | 人 | 国の数え方。日本が国家として承認している国から日本を除いた195か国（しげ旅の「通算○/195ヶ国」と同じ）だけを「○か国」に数える。台湾・香港などの地域は地図に色は付けるが数えない。未承認の国・地域（北朝鮮など）は行っていなければ濃いグレー |
 | `countries.json` | 人 | 国名の上書き（無い国は i18n-iso-countries の日本語名） |
-| `location.json` | 人 | しげさんの現在地（国単位の推定。当面は管理者が手で更新する。`iso_n3`・`as_of`・`source`・根拠URL） |
+| `location.json` | 人 | しげさんの現在地（国単位の推定。当面は管理者が手で更新する。`iso_n3`・`as_of`・`source`・根拠URL）。旅の合間は居場所を出さず `{ "status": "break", "last_trip": { "iso_n3": "826", "month": "2026-12" } }` の形にする（「旅はひと休み中」と直近の旅先を月まで表示し、地図のアイコンは消える） |
 
 ### YouTube からの取得
 

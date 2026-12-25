@@ -1,7 +1,4 @@
 {
-  "iso_n3": "392",
-  "as_of": "2026-12-25T09:22:00+09:00",
-  "source": "manual",
-  "evidence_url": "https://www.instagram.com/shigehiroyama/",
-  "note": "日本に帰国（推定）"
+  "status": "break",
+  "last_trip": { "iso_n3": "826", "month": "2026-12" }
 }

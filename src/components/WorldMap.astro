@@ -91,8 +91,8 @@ const cls = (cid: string) =>
     .filter(Boolean)
     .join(' ');
 const box = (b?: Box) => (b ? [b.x, b.y, b.w, b.h].map((n) => n.toFixed(1)).join(',') : undefined);
-const asOf = new Date(location.as_of).toLocaleString('ja-JP', { timeZone: 'Asia/Tokyo', year: 'numeric', month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' });
-const markerTitle = `しげさん（推定）：${countryName(location.iso_n3)}｜根拠：${location.source === 'manual' ? '管理者による設定' : 'Instagram の投稿'}（${asOf} 時点）`;
+const asOf = location && new Date(location.as_of).toLocaleString('ja-JP', { timeZone: 'Asia/Tokyo', year: 'numeric', month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' });
+const markerTitle = location && `しげさん（推定）：${countryName(location.iso_n3)}｜根拠：${location.source === 'manual' ? '管理者による設定' : 'Instagram の投稿'}（${asOf} 時点）`;
 ---
 <div
   class:list={['mapcard', focusSeries && 'focus']}
@@ -131,7 +131,7 @@ const markerTitle = `しげさん（推定）：${countryName(location.iso_n3)}�
         </g>
       ))}
     </g>
-    {marker && currentPos && (
+    {marker && location && currentPos && (
       <g class="gM">
         {/* アイコンの中心を押すと、その国を押したのと同じにする。外側の光は押しても下の国に届く */}
         <g class="legend-mk" data-id={location.iso_n3} data-tip={markerTitle} data-sx={currentPos.x} data-sy={currentPos.y} transform={`translate(${currentPos.x},${currentPos.y})`}>
@@ -164,7 +164,7 @@ const markerTitle = `しげさん（推定）：${countryName(location.iso_n3)}�
     {showHatchLegend && <span><i class="sw hatch" style={`--c:${focusSeries ? hatchLegendColor : multiColor}`}></i>行った国（動画未公開）</span>}
     {focusSeries && <span><i class="sw" style="background:var(--japan)"></i>日本</span>}
     <span><i class="sw outline"></i>最新動画の国</span>
-    {marker && (
+    {marker && location && (
       <span><svg class="mk-ico" viewBox="-12 -12 24 24" aria-hidden="true"><g class="legend-mk"><circle class="ring" r="9"></circle><circle class="core" r="5"></circle></g></svg>しげさん（推定）</span>
     )}
   </div>

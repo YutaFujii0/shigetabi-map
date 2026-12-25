@@ -64,11 +64,17 @@ export type Stop = {
   video_ids: string[];
 };
 export type Location = { iso_n3: string; as_of: string; source: 'instagram' | 'manual'; evidence_url?: string };
+/** ひと休み中：居場所は出さず、直近の旅先を月まで（例：2026-12）で出す */
+export type Break = { status: 'break'; last_trip: { iso_n3: string; month: string } };
 
 export const site = siteJson;
 export const allSeries = (seriesJson as Series[]).slice().sort((a, b) => a.order - b.order);
 export const videos = (videosJson as Video[]).slice().sort((a, b) => a.published_at.localeCompare(b.published_at));
-export const location = locationJson as Location;
+const locationData = locationJson as Location | Break;
+/** 旅先にいるときの現在地。ひと休み中は null */
+export const location = 'status' in locationData ? null : locationData;
+/** ひと休み中に出す直近の旅先。旅の途中は null */
+export const lastTrip = 'status' in locationData ? locationData.last_trip : null;
 
 const seriesById = new Map(allSeries.map((s) => [s.id, s]));
 export const getSeries = (id: string) => seriesById.get(id)!;
@@ -170,7 +176,7 @@ export const seriesOfCountry = (iso: string) =>
   [...new Set(videosByCountry(iso).map((v) => v.series_id))].filter((id): id is string => !!id).map(getSeries);
 
 /* ---------- 現在地（推定） ---------- */
-export const currentPos = countryCenter(location.iso_n3);
+export const currentPos = location ? countryCenter(location.iso_n3) : undefined;
 
 /* ---------- 表示用 ---------- */
 export const ym = (d: string | null | undefined) => (d ? d.slice(0, 7).replace('-', '.') : '');
@@ -270,7 +276,8 @@ export type PendingVisit = { iso_n3: string; arrived: string; city?: string; ser
 const ongoing = travelSeries.findLast((s) => !s.ended) ?? travelSeries.at(-1);
 const pendingList: PendingVisit[] = [
   ...(instagramJson.visits as { iso_n3: string; arrived: string; city?: string; series_id?: string }[]),
-  { iso_n3: location.iso_n3, arrived: location.as_of.slice(0, 10) },
+  ...(location ? [{ iso_n3: location.iso_n3, arrived: location.as_of.slice(0, 10) }] : []),
+  ...(lastTrip ? [{ iso_n3: lastTrip.iso_n3, arrived: lastTrip.month }] : []),
 ]
   .map((v) => ({ series_id: ongoing?.id ?? null, ...v }) as PendingVisit)
   .filter((v) => v.iso_n3 !== JAPAN && !visited.has(v.iso_n3));
