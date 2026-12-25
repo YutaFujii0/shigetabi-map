@@ -116,6 +116,8 @@ async function checkPage(browser, url, vp) {
   }, mapSel);
   if (hit) {
     await page.mouse.click(hit.x, hit.y);
+    // 本番は通信のぶん遅いので、国ページは移動が終わるまで待つ
+    if (isCountry) await page.waitForURL((u) => u.pathname !== url, { timeout: 10000 }).catch(() => {});
     await page.waitForTimeout(250);
     const ok =
       url === '/'
